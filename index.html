@@ -856,7 +856,6 @@
         rowsHtml += `<tr><td></td><td></td><td></td><td></td><td></td><td></td></tr>`;
       }
 
-      // প্রতিটি পেজের নিচে সিগনেচার ফুটার থাকবে
       const footerHtml = `
         <div class="pdf-footer-sigs">
           ${getSigSlotHtml('selPrepared', 'Prepared by')}
@@ -934,7 +933,7 @@
   }
 
   // ==========================================
-  // 7. MULTI-PAGE LANDSCAPE PDF & 80% EMAIL TABLE
+  // 7. MULTI-PAGE LANDSCAPE PDF & RESPONSIVE EMAIL TABLE
   // ==========================================
   function getPdfFilename() {
     const indentNo = document.getElementById('formIndentNo').value.trim() || 'Material_Indent';
@@ -1031,20 +1030,26 @@
         itemCount++;
         rowsHtml += `
           <tr>
-            <td style="border:1px solid #000; padding:4px 3px; text-align:center; width:5%; word-wrap:break-word; overflow-wrap:break-word;">${itemCount}</td>
-            <td style="border:1px solid #000; padding:4px 5px; width:40%; word-wrap:break-word; overflow-wrap:break-word;">${escapeHtml(desc)}</td>
-            <td style="border:1px solid #000; padding:4px 3px; text-align:center; width:7%; word-wrap:break-word; overflow-wrap:break-word;">${escapeHtml(unit)}</td>
-            <td style="border:1px solid #000; padding:4px 3px; text-align:center; width:9%; word-wrap:break-word; overflow-wrap:break-word;">${escapeHtml(qty)}</td>
-            <td style="border:1px solid #000; padding:4px 3px; text-align:center; width:9%; word-wrap:break-word; overflow-wrap:break-word;">${escapeHtml(stock)}</td>
-            <td style="border:1px solid #000; padding:4px 5px; width:30%; word-wrap:break-word; overflow-wrap:break-word;">${escapeHtml(rem)}</td>
+            <td style="border:1px solid #000; padding:4px 3px; text-align:center; width:5%; word-break:break-word; overflow-wrap:break-word;">${itemCount}</td>
+            <td style="border:1px solid #000; padding:4px 5px; width:40%; word-break:break-word; overflow-wrap:break-word;">${escapeHtml(desc)}</td>
+            <td style="border:1px solid #000; padding:4px 3px; text-align:center; width:7%; word-break:break-word; overflow-wrap:break-word;">${escapeHtml(unit)}</td>
+            <td style="border:1px solid #000; padding:4px 3px; text-align:center; width:9%; word-break:break-word; overflow-wrap:break-word;">${escapeHtml(qty)}</td>
+            <td style="border:1px solid #000; padding:4px 3px; text-align:center; width:9%; word-break:break-word; overflow-wrap:break-word;">${escapeHtml(stock)}</td>
+            <td style="border:1px solid #000; padding:4px 5px; width:30%; word-break:break-word; overflow-wrap:break-word;">${escapeHtml(rem)}</td>
           </tr>
         `;
       }
     });
 
-    // ডেস্কটপে ৮০% প্রস্থে পরিচ্ছন্নভাবে দেখাবে এবং কোথাও কোনো স্ক্রল থাকবে না
+    // মোবাইলে 100% প্রস্থ এবং ডেস্কটপে 80% (সর্বোচ্চ 640px) প্রস্থ; কোনো স্ক্রল নেই
     const tableHtml = itemCount > 0 ? `
-      <table style="width:80%; max-width:640px; table-layout:fixed; border-collapse:collapse; border:1.5px solid #000; font-size:12px;">
+      <style>
+        .max-mail-table { width: 100%; max-width: 640px; }
+        @media only screen and (min-width: 769px) {
+          .max-mail-table { width: 80%; max-width: 640px; }
+        }
+      </style>
+      <table class="max-mail-table" style="width:100%; max-width:640px; table-layout:fixed; border-collapse:collapse; border:1.5px solid #000; font-size:12px;">
         <thead>
           <tr style="background:#e2e8f0;">
             <th style="border:1px solid #000; padding:5px 3px; width:5%; text-align:center;">SL</th>
