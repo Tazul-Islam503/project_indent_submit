@@ -112,10 +112,9 @@
     break-before: page;
   }
   .pdf-header-table { width: 100%; border-collapse: collapse; border: 1.5px solid #000; }
-  .pdf-header-table td { border: 1.5px solid #000; padding: 6px 10px; vertical-align: middle; }
-  .pdf-title { font-size: 18px; font-weight: bold; text-align: center; letter-spacing: 0.3px; }
-  .max-logo-box { text-align: center; font-weight: 900; font-size: 28px; font-style: italic; letter-spacing: 2px; color: #111; }
-  .max-sub { font-size: 8px; letter-spacing: 3px; display: block; font-style: normal; margin-top: -4px; }
+  .pdf-header-table td { border: 1.5px solid #000; padding: 4px 10px; vertical-align: middle; }
+  .pdf-logo-cell { width: 22%; padding: 4px !important; text-align: center; background: #000; }
+  .pdf-title { width: 78%; font-size: 19px; font-weight: bold; text-align: center; letter-spacing: 0.3px; }
   .dept-row td { font-weight: bold; font-size: 14px; text-align: center; width: 50%; padding: 4px; }
 
   .meta-grid { display: flex; justify-content: space-between; margin: 12px 0; font-size: 13px; font-weight: bold; }
@@ -321,6 +320,26 @@
   const GOOGLE_CLIENT_ID = "79411953952-tesaskpa57cp8gje28ofajspknc7h2gs.apps.googleusercontent.com";
   const ENABLE_FIREBASE_SYNC = false; // পরে Firebase sync চালু করতে true করুন
   const ROWS_PER_PAGE = 12;
+
+  // Top-Left MAX Logo (Data URI SVG matching Max.jpg for guaranteed offline & PDF rendering)
+  const MAX_LOGO_DATA_URI = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(`
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 95" width="300" height="95">
+      <rect width="300" height="95" fill="#000000"/>
+      <!-- Bottom 3 horizontal lines -->
+      <line x1="0" y1="68" x2="300" y2="68" stroke="#9ea074" stroke-width="2.2"/>
+      <line x1="0" y1="76" x2="300" y2="76" stroke="#858760" stroke-width="2.2"/>
+      <line x1="0" y1="84" x2="300" y2="84" stroke="#6c6e4c" stroke-width="2.2"/>
+      <!-- Fading chevrons on the right of X -->
+      <polygon points="196,24 205,24 191,41 205,58 196,58 182,41" fill="#b7bd1e"/>
+      <polygon points="210,24 219,24 205,41 219,58 210,58 196,41" fill="#7c8018"/>
+      <polygon points="224,24 233,24 219,41 233,58 224,58 210,41" fill="#4b4e12"/>
+      <polygon points="238,24 247,24 233,41 247,58 238,58 224,41" fill="#2a2c0c"/>
+      <!-- Bold italic yellow MAX -->
+      <text x="26" y="58" fill="#f7f419" font-family="Arial Black, Impact, sans-serif" font-weight="900" font-style="italic" font-size="48" letter-spacing="-1">MAX</text>
+      <!-- Extended slash stroke on X -->
+      <polygon points="154,67 163,67 195,24 186,24" fill="#f7f419"/>
+    </svg>
+  `);
 
   const firebaseConfig = {
     apiKey: "YOUR_FIREBASE_API_KEY",
@@ -855,11 +874,10 @@
         <div class="pdf-page ${p > 0 ? 'page-break' : ''}">
           <table class="pdf-header-table">
             <tr>
-              <td style="width:82%;" class="pdf-title">Material Indent Form / Site Material Request Form</td>
-              <td style="width:18%;" class="max-logo-box">
-                MAX
-                <span class="max-sub">GROUP</span>
+              <td class="pdf-logo-cell">
+                <img src="${MAX_LOGO_DATA_URI}" alt="MAX Logo" style="width:185px; height:auto; display:block; margin:auto;">
               </td>
+              <td class="pdf-title">Material Indent Form / Site Material Request Form</td>
             </tr>
             <tr class="dept-row">
               <td colspan="2" style="padding:0;">
