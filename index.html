@@ -933,7 +933,7 @@
   }
 
   // ==========================================
-  // 7. MULTI-PAGE LANDSCAPE PDF & RESPONSIVE EMAIL TABLE
+  // 7. MULTI-PAGE LANDSCAPE PDF & NO-WRAP EMAIL TABLE
   // ==========================================
   function getPdfFilename() {
     const indentNo = document.getElementById('formIndentNo').value.trim() || 'Material_Indent';
@@ -1030,39 +1030,28 @@
         itemCount++;
         rowsHtml += `
           <tr>
-            <td class="mail-cell mail-nowrap" style="border:1px solid #000; padding:4px 5px; text-align:center; white-space:nowrap;">${itemCount}</td>
-            <td class="mail-cell" style="border:1px solid #000; padding:4px 6px; text-align:left; word-break:normal;">${escapeHtml(desc)}</td>
-            <td class="mail-cell mail-nowrap" style="border:1px solid #000; padding:4px 5px; text-align:center; white-space:nowrap;">${escapeHtml(unit)}</td>
-            <td class="mail-cell mail-nowrap" style="border:1px solid #000; padding:4px 5px; text-align:center; white-space:nowrap;">${escapeHtml(qty)}</td>
-            <td class="mail-cell mail-nowrap" style="border:1px solid #000; padding:4px 5px; text-align:center; white-space:nowrap;">${escapeHtml(stock)}</td>
-            <td class="mail-cell" style="border:1px solid #000; padding:4px 6px; text-align:left; word-break:normal;">${escapeHtml(rem)}</td>
+            <td style="border:1px solid #000; padding:5px 6px; text-align:center; white-space:nowrap;">${itemCount}</td>
+            <td style="border:1px solid #000; padding:5px 8px; text-align:left; white-space:nowrap;">${escapeHtml(desc)}</td>
+            <td style="border:1px solid #000; padding:5px 6px; text-align:center; white-space:nowrap;">${escapeHtml(unit)}</td>
+            <td style="border:1px solid #000; padding:5px 6px; text-align:center; white-space:nowrap;">${escapeHtml(qty)}</td>
+            <td style="border:1px solid #000; padding:5px 6px; text-align:center; white-space:nowrap;">${escapeHtml(stock)}</td>
+            <td style="border:1px solid #000; padding:5px 8px; text-align:left; white-space:nowrap;">${escapeHtml(rem)}</td>
           </tr>
         `;
       }
     });
 
-    // মোবাইলে পুরো মেসেজ এক স্ক্রিনে ফিট হবে (কোনো কলাম প্রস্থ ভেঙে যাবে না) এবং ডেস্কটপে 80% প্রস্থে দেখাবে
+    // ফিক্সড 680px + white-space: nowrap: মোবাইলে কোনো লেখা wrap হবে না, পুরো টেবিল এক স্ক্রিনে ফিট হবে এবং zoom-in করে পড়া যাবে; ডেস্কটপেও ~80% জায়গা জুড়ে থাকবে।
     const tableHtml = itemCount > 0 ? `
-      <style>
-        .max-mail-table { width: 100%; max-width: 640px; table-layout: auto; border-collapse: collapse; }
-        @media only screen and (min-width: 601px) {
-          .max-mail-table { width: 80% !important; max-width: 640px !important; }
-        }
-        @media only screen and (max-width: 600px) {
-          .max-mail-table { width: 100% !important; font-size: 9px !important; }
-          .max-mail-table th, .max-mail-table td { padding: 2px 3px !important; font-size: 9px !important; }
-          .max-mail-note { font-size: 12px !important; }
-        }
-      </style>
-      <table class="max-mail-table" style="width:100%; max-width:640px; table-layout:auto; border-collapse:collapse; border:1.5px solid #000; font-size:12px;">
+      <table width="680" style="width:680px; min-width:680px; border-collapse:collapse; border:1.5px solid #000; font-size:12px;">
         <thead>
           <tr style="background:#e2e8f0;">
-            <th style="border:1px solid #000; padding:5px; text-align:center; white-space:nowrap;">SL</th>
-            <th style="border:1px solid #000; padding:5px 6px; text-align:left;">Material Description</th>
-            <th style="border:1px solid #000; padding:5px; text-align:center; white-space:nowrap;">Unit</th>
-            <th style="border:1px solid #000; padding:5px; text-align:center; white-space:nowrap;">Need Qty</th>
-            <th style="border:1px solid #000; padding:5px; text-align:center; white-space:nowrap;">P Stock</th>
-            <th style="border:1px solid #000; padding:5px 6px; text-align:left;">Remarks</th>
+            <th style="border:1px solid #000; padding:6px; text-align:center; white-space:nowrap;">SL</th>
+            <th style="border:1px solid #000; padding:6px 8px; text-align:left; white-space:nowrap;">Material Description</th>
+            <th style="border:1px solid #000; padding:6px; text-align:center; white-space:nowrap;">Unit</th>
+            <th style="border:1px solid #000; padding:6px; text-align:center; white-space:nowrap;">Need Qty</th>
+            <th style="border:1px solid #000; padding:6px; text-align:center; white-space:nowrap;">P Stock</th>
+            <th style="border:1px solid #000; padding:6px 8px; text-align:left; white-space:nowrap;">Remarks</th>
           </tr>
         </thead>
         <tbody>
@@ -1072,8 +1061,8 @@
     ` : '';
 
     return `
-      <div style="font-family: Arial, sans-serif; color:#000; width:100%;">
-        <p class="max-mail-note" style="font-size:14px; margin:0 0 10px 0;">${note}</p>
+      <div style="font-family: Arial, sans-serif; color:#000; width:680px; min-width:680px;">
+        <p style="font-size:14px; margin:0 0 10px 0;">${note}</p>
         ${tableHtml}
       </div>
     `;
