@@ -12,7 +12,27 @@
 <style>
   * { box-sizing: border-box; font-family: Arial, Helvetica, sans-serif; }
   body { background: #f1f5f9; margin: 0; padding: 15px; color: #1e293b; }
-  .container { max-width: 1200px; margin: auto; background: #fff; padding: 20px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.08); }
+
+  /* Sign-in Gate Overlay */
+  #login-gate {
+    position: fixed; inset: 0; background: #0f172a; z-index: 9999;
+    display: flex; align-items: center; justify-content: center; padding: 20px;
+  }
+  .login-card {
+    width: 100%; max-width: 430px; background: #fff; border-radius: 10px;
+    padding: 28px 24px; text-align: center; box-shadow: 0 12px 30px rgba(0,0,0,0.35);
+  }
+  .login-card h2 { margin: 0 0 8px; color: #0f172a; font-size: 22px; }
+  .login-card p { margin: 0 0 20px; color: #475569; font-size: 14px; line-height: 1.5; }
+  .google-btn {
+    width: 100%; display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+    background: #1e40af; color: #fff; border: none; padding: 12px 18px; border-radius: 6px;
+    font-size: 14px; font-weight: bold; cursor: pointer;
+  }
+  .google-btn:hover { background: #1d4ed8; }
+  #login-error { margin-top: 12px; color: #dc2626; font-size: 13px; font-weight: bold; min-height: 18px; }
+
+  .container { max-width: 1200px; margin: auto; background: #fff; padding: 20px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.08); display: none; }
   .top-bar { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #e2e8f0; padding-bottom: 12px; margin-bottom: 18px; flex-wrap: wrap; gap: 10px; }
   .top-bar h2 { margin: 0; color: #0f172a; font-size: 20px; }
   .section-box { background: #f8fafc; border: 1px solid #cbd5e1; padding: 15px; border-radius: 6px; margin-bottom: 18px; }
@@ -24,6 +44,7 @@
   input[type="text"], input[type="email"], input[type="date"], select, textarea {
     width: 100%; padding: 8px 10px; border: 1px solid #94a3b8; border-radius: 4px; font-size: 13px; background: #fff;
   }
+  input[readonly] { background: #e2e8f0; color: #0f172a; font-weight: bold; cursor: not-allowed; }
   button {
     background: #1e40af; color: #fff; border: none; padding: 8px 14px; border-radius: 4px;
     cursor: pointer; font-weight: bold; font-size: 13px; transition: 0.2s;
@@ -68,16 +89,27 @@
   .entry-table th, .entry-table td { border: 1px solid #94a3b8; padding: 6px; text-align: left; }
   .entry-table th { background: #e2e8f0; font-size: 12px; }
 
-  /* EXACT PDF TEMPLATE STYLING (A4 LANDSCAPE) */
+  /* EXACT PDF TEMPLATE STYLING (A4 LANDSCAPE MULTI-PAGE) */
   .pdf-wrapper { overflow-x: auto; padding: 12px; background: #475569; border-radius: 6px; margin-top: 10px; }
   #pdf-template {
+    width: 280mm;
+    background: transparent;
+    margin: auto;
+    color: #000;
+  }
+  .pdf-page {
     width: 280mm;
     min-height: 190mm;
     background: #ffffff;
     padding: 10mm 12mm;
-    margin: auto;
+    margin: 0 auto 14px;
     color: #000;
     position: relative;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+  }
+  .pdf-page.page-break {
+    page-break-before: always;
+    break-before: page;
   }
   .pdf-header-table { width: 100%; border-collapse: collapse; border: 1.5px solid #000; }
   .pdf-header-table td { border: 1.5px solid #000; padding: 6px 10px; vertical-align: middle; }
@@ -98,12 +130,13 @@
   }
   .pdf-main-table th { font-weight: bold; text-align: center; background: #f9f9f9; border-bottom: 1.5px solid #000; }
 
-  .pdf-footer-sigs { display: flex; justify-content: space-between; margin-top: 38px; padding: 0 15px; }
+  .pdf-footer-sigs { display: flex; justify-content: space-between; margin-top: 32px; padding: 0 15px; }
   .sig-slot { width: 180px; text-align: center; position: relative; }
-  .sig-img-container { height: 45px; display: flex; align-items: flex-end; justify-content: center; margin-bottom: 2px; }
-  .sig-img-container img { max-height: 45px; max-width: 150px; object-fit: contain; }
+  .sig-img-container { height: 42px; display: flex; align-items: flex-end; justify-content: center; margin-bottom: 2px; }
+  .sig-img-container img { max-height: 42px; max-width: 150px; object-fit: contain; }
   .sig-line { border-top: 1.5px solid #000; padding-top: 4px; font-size: 12px; font-weight: bold; }
   .sig-person-name { font-size: 11px; color: #333; margin-top: 2px; }
+  .page-num-note { text-align: right; font-size: 10px; color: #475569; margin-top: 6px; }
 
   @media (max-width: 768px) {
     .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
@@ -112,19 +145,30 @@
 </head>
 <body>
 
-<div class="container">
+<!-- MANDATORY GOOGLE SIGN-IN SCREEN -->
+<div id="login-gate">
+  <div class="login-card">
+    <h2>MAX Material Indent</h2>
+    <p>অ্যাপ ব্যবহার ও মেইল পাঠাতে আপনার Google অ্যাকাউন্ট দিয়ে Sign in করুন। যে অ্যাকাউন্ট দিয়ে লগইন করবেন, সেটিই Sender Mail হিসেবে নিশ্চিত হবে।</p>
+    <button type="button" class="google-btn" onclick="signInWithGoogle()">Sign in with Google Account</button>
+    <div id="login-error"></div>
+  </div>
+</div>
+
+<div class="container" id="app-container">
   <div class="top-bar">
     <h2>MAX - Material Indent & Mail System</h2>
-    <div style="display:flex; align-items:center; gap:10px;">
+    <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
       <span id="auth-status" style="font-size:12px; color:#15803d; font-weight:bold;"></span>
-      <button type="button" class="btn-sm" onclick="handleGoogleLogin(false)">Connect Google Account</button>
+      <button type="button" class="btn-secondary btn-sm" onclick="switchGoogleAccount()">Switch Account</button>
+      <button type="button" class="btn-danger btn-sm" style="padding:6px 10px; font-size:12px;" onclick="signOutGoogle()">Sign Out</button>
     </div>
   </div>
 
   <!-- 1. PROJECT PRESET & EMAIL COMPOSER -->
   <div class="section-box">
     <div class="section-title">Email & Project Configuration</div>
-    
+
     <div class="grid-3" style="margin-bottom: 12px;">
       <div>
         <label>Select Saved Project Preset:</label>
@@ -133,8 +177,8 @@
         </select>
       </div>
       <div>
-        <label>Sender Email (Auto-Detected):</label>
-        <input type="email" id="senderEmail" placeholder="Auto-detecting or enter email...">
+        <label>From / Sender Mail (Signed-in Account):</label>
+        <input type="email" id="senderEmail" readonly placeholder="Signed-in Google mail">
       </div>
       <div>
         <label>Subject:</label>
@@ -258,103 +302,26 @@
 
   <!-- ACTION BUTTONS -->
   <div style="display:flex; gap:12px; flex-wrap:wrap; margin-bottom:12px;">
-    <button type="button" class="btn-success" style="font-size:14px; padding:11px 22px;" onclick="sendEmailAndSaveDB()">Send Mail & Save Record</button>
+    <button type="button" class="btn-success" style="font-size:14px; padding:11px 22px;" onclick="sendEmailViaGmail()">Send Mail with PDF</button>
     <button type="button" class="btn-secondary" onclick="downloadPDFOnly()">Download Landscape PDF</button>
   </div>
   <div id="statusLog" style="font-weight:bold; font-size:13px; margin-bottom:12px; color:#1e40af;"></div>
 
-  <!-- 4. LANDSCAPE PDF PREVIEW -->
-  <label>PDF Preview (A4 Landscape):</label>
+  <!-- 4. LANDSCAPE PDF PREVIEW (12 ROWS PER PAGE) -->
+  <label>PDF Preview (A4 Landscape — 12 Rows per Page):</label>
   <div class="pdf-wrapper">
-    <div id="pdf-template">
-      <table class="pdf-header-table">
-        <tr>
-          <td style="width:82%;" class="pdf-title">Material Indent Form / Site Material Request Form</td>
-          <td style="width:18%;" class="max-logo-box">
-            MAX
-            <span class="max-sub">GROUP</span>
-          </td>
-        </tr>
-        <tr class="dept-row">
-          <td colspan="2" style="padding:0;">
-            <table style="width:100%; border-collapse:collapse;">
-              <tr>
-                <td id="pdfDeptMech" style="width:50%; border-right:1.5px solid #000; padding:4px;">☑ Mechanical</td>
-                <td id="pdfDeptElec" style="width:50%; padding:4px;">☐ Electrical</td>
-              </tr>
-            </table>
-          </td>
-        </tr>
-      </table>
-
-      <div class="meta-grid">
-        <div class="meta-col">
-          <div class="meta-item">
-            <div class="meta-label">Date:</div>
-            <div class="meta-box" id="pdfDate"></div>
-          </div>
-          <div class="meta-item">
-            <div class="meta-label">Project:</div>
-            <div class="meta-box" id="pdfProject"></div>
-          </div>
-        </div>
-        <div class="meta-col">
-          <div class="meta-item">
-            <div class="meta-label">Indent Number</div>
-            <div class="meta-box" id="pdfIndentNo"></div>
-          </div>
-          <div class="meta-item">
-            <div class="meta-label">Equipment Number</div>
-            <div class="meta-box" id="pdfEquipNo"></div>
-          </div>
-        </div>
-      </div>
-
-      <table class="pdf-main-table">
-        <thead>
-          <tr>
-            <th style="width:5%;">SL</th>
-            <th style="width:41%;">Material Description</th>
-            <th style="width:9%;">Unit</th>
-            <th style="width:11%;">Need Qty</th>
-            <th style="width:11%;">P Stock</th>
-            <th style="width:23%;">Remarks</th>
-          </tr>
-        </thead>
-        <tbody id="pdfTbody"></tbody>
-      </table>
-
-      <div class="pdf-footer-sigs">
-        <div class="sig-slot">
-          <div class="sig-img-container" id="imgPrepared"></div>
-          <div class="sig-line">Prepared by</div>
-          <div class="sig-person-name" id="namePrepared"></div>
-        </div>
-        <div class="sig-slot">
-          <div class="sig-img-container" id="imgRecommended"></div>
-          <div class="sig-line">Recommended by</div>
-          <div class="sig-person-name" id="nameRecommended"></div>
-        </div>
-        <div class="sig-slot">
-          <div class="sig-img-container" id="imgApproved"></div>
-          <div class="sig-line">Approved by</div>
-          <div class="sig-person-name" id="nameApproved"></div>
-        </div>
-        <div class="sig-slot">
-          <div class="sig-img-container" id="imgReceived"></div>
-          <div class="sig-line">Received by</div>
-          <div class="sig-person-name" id="nameReceived"></div>
-        </div>
-      </div>
-    </div>
+    <div id="pdf-template"></div>
   </div>
 </div>
 
 <script>
   // ==========================================
-  // 1. CONFIGURATION
+  // 1. CONFIGURATION (FIREBASE SYNC DEFERRED)
   // ==========================================
-  const GOOGLE_CLIENT_ID = "YOUR_GOOGLE_CLIENT_ID.apps.googleusercontent.com";
+  const GOOGLE_CLIENT_ID = "79411953952-tesaskpa57cp8gje28ofajspknc7h2gs.apps.googleusercontent.com";
+  const ENABLE_FIREBASE_SYNC = false; // পরে Firebase sync চালু করতে true করুন
+  const ROWS_PER_PAGE = 12;
+
   const firebaseConfig = {
     apiKey: "YOUR_FIREBASE_API_KEY",
     authDomain: "YOUR_PROJECT.firebaseapp.com",
@@ -363,21 +330,28 @@
   };
 
   let db = null;
-  try {
-    if (firebaseConfig.apiKey !== "YOUR_FIREBASE_API_KEY") {
-      firebase.initializeApp(firebaseConfig);
-      db = firebase.database();
+  if (ENABLE_FIREBASE_SYNC) {
+    try {
+      if (firebaseConfig.apiKey !== "YOUR_FIREBASE_API_KEY") {
+        firebase.initializeApp(firebaseConfig);
+        db = firebase.database();
+      }
+    } catch (e) {
+      console.warn("Firebase init skipped:", e);
     }
-  } catch (e) { console.warn("Firebase config pending:", e); }
+  }
 
   let googleAccessToken = null;
+  let signedInEmail = "";
+  let tokenExpiryTime = 0;
   let tokenClient = null;
+  let pendingTokenResolve = null;
+
   let toEmails = [];
   let ccEmails = [];
   let savedSignatures = JSON.parse(localStorage.getItem('max_signatures') || '{}');
   let savedProjects = JSON.parse(localStorage.getItem('max_projects') || '{}');
 
-  // Sync Firebase Data
   if (db) {
     db.ref('signatures').on('value', (snap) => {
       if (snap.exists()) {
@@ -396,7 +370,7 @@
   }
 
   // ==========================================
-  // 2. AUTO-DETECT GOOGLE ACCOUNT ON LOAD
+  // 2. MANDATORY GOOGLE SIGN-IN & SENDER MAIL
   // ==========================================
   window.onload = function() {
     document.getElementById('formDate').valueAsDate = new Date();
@@ -405,40 +379,148 @@
     renderSignatureUI();
     renderProjectUI();
     addRow(); addRow(); addRow();
-    initGoogleAutoAuth();
+    setAuthenticatedUI(false, "");
+    waitForGoogleScript();
   };
 
-  function initGoogleAutoAuth() {
-    if (GOOGLE_CLIENT_ID.includes("YOUR_GOOGLE_CLIENT_ID") || typeof google === 'undefined') return;
+  function setAuthenticatedUI(isAuthed, email) {
+    const gate = document.getElementById('login-gate');
+    const app = document.getElementById('app-container');
+    const senderInput = document.getElementById('senderEmail');
+    const statusSpan = document.getElementById('auth-status');
+
+    if (isAuthed && email) {
+      signedInEmail = email;
+      senderInput.value = email;
+      statusSpan.innerText = "Signed in: " + email;
+      gate.style.display = "none";
+      app.style.display = "block";
+    } else {
+      signedInEmail = "";
+      senderInput.value = "";
+      statusSpan.innerText = "";
+      gate.style.display = "flex";
+      app.style.display = "none";
+    }
+  }
+
+  function waitForGoogleScript(retries = 35) {
+    if (typeof google !== 'undefined' && google.accounts?.oauth2) {
+      setupTokenClient();
+    } else if (retries > 0) {
+      setTimeout(() => waitForGoogleScript(retries - 1), 200);
+    }
+  }
+
+  function setupTokenClient() {
+    if (!GOOGLE_CLIENT_ID || GOOGLE_CLIENT_ID.includes("YOUR_GOOGLE_CLIENT_ID") || tokenClient) return;
     tokenClient = google.accounts.oauth2.initTokenClient({
       client_id: GOOGLE_CLIENT_ID,
       scope: 'https://www.googleapis.com/auth/gmail.send https://www.googleapis.com/auth/userinfo.email',
       callback: async (response) => {
+        if (response.error) {
+          document.getElementById('login-error').innerText = "Sign-in failed/cancelled: " + response.error;
+          if (pendingTokenResolve) {
+            pendingTokenResolve(null);
+            pendingTokenResolve = null;
+          }
+          return;
+        }
+
         if (response.access_token) {
           googleAccessToken = response.access_token;
-          const userInfo = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
-            headers: { Authorization: `Bearer ${googleAccessToken}` }
-          }).then(r => r.json());
-          if (userInfo.email) {
-            document.getElementById('senderEmail').value = userInfo.email;
-            document.getElementById('auth-status').innerText = "Connected: " + userInfo.email;
+          tokenExpiryTime = Date.now() + ((Number(response.expires_in) || 3599) - 60) * 1000;
+
+          try {
+            const userInfo = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+              headers: { Authorization: `Bearer ${googleAccessToken}` }
+            }).then(r => r.json());
+
+            if (!userInfo.email) {
+              document.getElementById('login-error').innerText = "Google account email পাওয়া যায়নি।";
+              if (pendingTokenResolve) {
+                pendingTokenResolve(null);
+                pendingTokenResolve = null;
+              }
+              return;
+            }
+
+            document.getElementById('login-error').innerText = "";
+            setAuthenticatedUI(true, userInfo.email);
+
+            if (pendingTokenResolve) {
+              pendingTokenResolve(googleAccessToken);
+              pendingTokenResolve = null;
+            }
+          } catch (err) {
+            document.getElementById('login-error').innerText = "Account info আনতে সমস্যা হয়েছে: " + err.message;
+            if (pendingTokenResolve) {
+              pendingTokenResolve(null);
+              pendingTokenResolve = null;
+            }
           }
         }
       }
     });
-    // Silent auto-detect attempt if device has an active session
-    try {
-      tokenClient.requestAccessToken({ prompt: '' });
-    } catch (e) {}
   }
 
-  function handleGoogleLogin(silent = false) {
-    if (GOOGLE_CLIENT_ID.includes("YOUR_GOOGLE_CLIENT_ID")) {
-      alert("Please configure GOOGLE_CLIENT_ID in the code.");
-      return;
+  function requestGoogleToken(promptMode = 'select_account') {
+    return new Promise((resolve) => {
+      if (!GOOGLE_CLIENT_ID || GOOGLE_CLIENT_ID.includes("YOUR_GOOGLE_CLIENT_ID")) {
+        document.getElementById('login-error').innerText = "Google Client ID missing.";
+        resolve(null);
+        return;
+      }
+
+      if (!tokenClient) setupTokenClient();
+      if (!tokenClient) {
+        document.getElementById('login-error').innerText = "Google sign-in script লোড হচ্ছে, কয়েক সেকেন্ড পর আবার চেষ্টা করুন।";
+        resolve(null);
+        return;
+      }
+
+      pendingTokenResolve = resolve;
+      try {
+        tokenClient.requestAccessToken({ prompt: promptMode });
+      } catch (e) {
+        pendingTokenResolve = null;
+        document.getElementById('login-error').innerText = "Sign-in চালু করা যায়নি: " + e.message;
+        resolve(null);
+      }
+    });
+  }
+
+  async function signInWithGoogle() {
+    document.getElementById('login-error').innerText = "";
+    await requestGoogleToken('select_account');
+  }
+
+  async function switchGoogleAccount() {
+    const token = await requestGoogleToken('select_account');
+    if (token) {
+      document.getElementById('statusLog').innerText = "Switched sender account to: " + signedInEmail;
     }
-    if (!tokenClient) initGoogleAutoAuth();
-    tokenClient.requestAccessToken({ prompt: silent ? '' : 'select_account' });
+  }
+
+  function signOutGoogle() {
+    if (googleAccessToken && typeof google !== 'undefined' && google.accounts?.oauth2?.revoke) {
+      google.accounts.oauth2.revoke(googleAccessToken, () => {});
+    }
+    googleAccessToken = null;
+    tokenExpiryTime = 0;
+    setAuthenticatedUI(false, "");
+    document.getElementById('statusLog').innerText = "";
+  }
+
+  async function ensureActiveToken() {
+    if (!signedInEmail) {
+      setAuthenticatedUI(false, "");
+      return null;
+    }
+    if (googleAccessToken && Date.now() < tokenExpiryTime) {
+      return googleAccessToken;
+    }
+    return await requestGoogleToken('consent');
   }
 
   // ==========================================
@@ -507,7 +589,7 @@
   }
 
   // ==========================================
-  // 4. PROJECT PRESETS (SAVE / LOAD / DELETE)
+  // 4. PROJECT PRESETS (LOCAL + OPTIONAL DB)
   // ==========================================
   function saveProjectPreset() {
     const pName = document.getElementById('presetProjectName').value.trim() || document.getElementById('formProject').value.trim();
@@ -596,7 +678,7 @@
       savedSignatures[key] = { name, img: base64Img };
       localStorage.setItem('max_signatures', JSON.stringify(savedSignatures));
       if (db) db.ref('signatures/' + key).set({ name, img: base64Img });
-      
+
       document.getElementById('newSigName').value = '';
       fileInput.value = '';
       renderSignatureUI();
@@ -653,89 +735,189 @@
   }
 
   // ==========================================
-  // 6. DYNAMIC TABLE ROWS & PDF PREVIEW
+  // 6. DYNAMIC TABLE ROWS & MULTI-PAGE PDF
   // ==========================================
+  function escapeHtml(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
   function addRow(desc='', unit='', qty='', stock='', rem='') {
     const tbody = document.getElementById('inputTbody');
     const tr = document.createElement('tr');
     tr.innerHTML = `
       <td class="row-sl" style="text-align:center; font-weight:bold;"></td>
-      <td><input type="text" class="in-desc" value="${desc}" oninput="updatePreview()"></td>
-      <td><input type="text" class="in-unit" value="${unit}" oninput="updatePreview()"></td>
-      <td><input type="text" class="in-qty" value="${qty}" oninput="updatePreview()"></td>
-      <td><input type="text" class="in-stock" value="${stock}" oninput="updatePreview()"></td>
-      <td><input type="text" class="in-rem" value="${rem}" oninput="updatePreview()"></td>
+      <td><input type="text" class="in-desc" value="${escapeHtml(desc)}" oninput="updatePreview()"></td>
+      <td><input type="text" class="in-unit" value="${escapeHtml(unit)}" oninput="updatePreview()"></td>
+      <td><input type="text" class="in-qty" value="${escapeHtml(qty)}" oninput="updatePreview()"></td>
+      <td><input type="text" class="in-stock" value="${escapeHtml(stock)}" oninput="updatePreview()"></td>
+      <td><input type="text" class="in-rem" value="${escapeHtml(rem)}" oninput="updatePreview()"></td>
       <td style="text-align:center;"><button type="button" class="btn-danger" onclick="this.closest('tr').remove(); updatePreview();">X</button></td>
     `;
     tbody.appendChild(tr);
     updatePreview();
   }
 
+  function getSigSlotHtml(selectId, labelText) {
+    const key = document.getElementById(selectId).value;
+    let imgHtml = '';
+    let personName = '';
+    if (key && savedSignatures[key]) {
+      personName = savedSignatures[key].name || key;
+      const sigImg = savedSignatures[key].img || savedSignatures[key];
+      imgHtml = `<img src="${sigImg}" alt="${escapeHtml(personName)}">`;
+    }
+    return `
+      <div class="sig-slot">
+        <div class="sig-img-container">${imgHtml}</div>
+        <div class="sig-line">${escapeHtml(labelText)}</div>
+        <div class="sig-person-name">${escapeHtml(personName)}</div>
+      </div>
+    `;
+  }
+
   function updatePreview() {
     const dept = document.getElementById('deptSelect').value;
-    document.getElementById('pdfDeptMech').innerText = (dept === 'Mechanical' || dept === 'Both') ? '☑ Mechanical' : '☐ Mechanical';
-    document.getElementById('pdfDeptElec').innerText = (dept === 'Electrical' || dept === 'Both') ? '☑ Electrical' : '☐ Electrical';
-    
-    document.getElementById('pdfDate').innerText = document.getElementById('formDate').value;
-    document.getElementById('pdfProject').innerText = document.getElementById('formProject').value;
-    document.getElementById('pdfIndentNo').innerText = document.getElementById('formIndentNo').value;
-    document.getElementById('pdfEquipNo').innerText = document.getElementById('formEquipNo').value;
+    const mechText = (dept === 'Mechanical' || dept === 'Both') ? '☑ Mechanical' : '☐ Mechanical';
+    const elecText = (dept === 'Electrical' || dept === 'Both') ? '☑ Electrical' : '☐ Electrical';
+    const dateVal = escapeHtml(document.getElementById('formDate').value);
+    const projectVal = escapeHtml(document.getElementById('formProject').value);
+    const indentNoVal = escapeHtml(document.getElementById('formIndentNo').value);
+    const equipNoVal = escapeHtml(document.getElementById('formEquipNo').value);
 
-    const inputRows = document.querySelectorAll('#inputTbody tr');
-    const pdfTbody = document.getElementById('pdfTbody');
-    pdfTbody.innerHTML = '';
-
-    inputRows.forEach((tr, i) => {
-      tr.querySelector('.row-sl').innerText = i + 1;
-      pdfTbody.innerHTML += `
-        <tr>
-          <td style="text-align:center;">${i + 1}</td>
-          <td>${tr.querySelector('.in-desc').value}</td>
-          <td style="text-align:center;">${tr.querySelector('.in-unit').value}</td>
-          <td style="text-align:center;">${tr.querySelector('.in-qty').value}</td>
-          <td style="text-align:center;">${tr.querySelector('.in-stock').value}</td>
-          <td>${tr.querySelector('.in-rem').value}</td>
-        </tr>
-      `;
+    const inputRows = Array.from(document.querySelectorAll('#inputTbody tr'));
+    const items = inputRows.map((tr, idx) => {
+      const sl = idx + 1;
+      tr.querySelector('.row-sl').innerText = sl;
+      return {
+        sl,
+        desc: escapeHtml(tr.querySelector('.in-desc').value),
+        unit: escapeHtml(tr.querySelector('.in-unit').value),
+        qty: escapeHtml(tr.querySelector('.in-qty').value),
+        stock: escapeHtml(tr.querySelector('.in-stock').value),
+        rem: escapeHtml(tr.querySelector('.in-rem').value)
+      };
     });
 
-    for (let j = inputRows.length; j < 12; j++) {
-      pdfTbody.innerHTML += `<tr><td></td><td></td><td></td><td></td><td></td><td></td></tr>`;
+    const totalPages = Math.max(1, Math.ceil(items.length / ROWS_PER_PAGE));
+    const pdfContainer = document.getElementById('pdf-template');
+    let pagesHtml = '';
+
+    for (let p = 0; p < totalPages; p++) {
+      const start = p * ROWS_PER_PAGE;
+      const pageItems = items.slice(start, start + ROWS_PER_PAGE);
+      let rowsHtml = '';
+
+      pageItems.forEach((item) => {
+        rowsHtml += `
+          <tr>
+            <td style="text-align:center;">${item.sl}</td>
+            <td>${item.desc}</td>
+            <td style="text-align:center;">${item.unit}</td>
+            <td style="text-align:center;">${item.qty}</td>
+            <td style="text-align:center;">${item.stock}</td>
+            <td>${item.rem}</td>
+          </tr>
+        `;
+      });
+
+      for (let r = pageItems.length; r < ROWS_PER_PAGE; r++) {
+        rowsHtml += `<tr><td></td><td></td><td></td><td></td><td></td><td></td></tr>`;
+      }
+
+      const isLastPage = (p === totalPages - 1);
+      const footerHtml = isLastPage ? `
+        <div class="pdf-footer-sigs">
+          ${getSigSlotHtml('selPrepared', 'Prepared by')}
+          ${getSigSlotHtml('selRecommended', 'Recommended by')}
+          ${getSigSlotHtml('selApproved', 'Approved by')}
+          ${getSigSlotHtml('selReceived', 'Received by')}
+        </div>
+      ` : '';
+
+      pagesHtml += `
+        <div class="pdf-page ${p > 0 ? 'page-break' : ''}">
+          <table class="pdf-header-table">
+            <tr>
+              <td style="width:82%;" class="pdf-title">Material Indent Form / Site Material Request Form</td>
+              <td style="width:18%;" class="max-logo-box">
+                MAX
+                <span class="max-sub">GROUP</span>
+              </td>
+            </tr>
+            <tr class="dept-row">
+              <td colspan="2" style="padding:0;">
+                <table style="width:100%; border-collapse:collapse;">
+                  <tr>
+                    <td style="width:50%; border-right:1.5px solid #000; padding:4px;">${mechText}</td>
+                    <td style="width:50%; padding:4px;">${elecText}</td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+          </table>
+
+          <div class="meta-grid">
+            <div class="meta-col">
+              <div class="meta-item">
+                <div class="meta-label">Date:</div>
+                <div class="meta-box">${dateVal}</div>
+              </div>
+              <div class="meta-item">
+                <div class="meta-label">Project:</div>
+                <div class="meta-box">${projectVal}</div>
+              </div>
+            </div>
+            <div class="meta-col">
+              <div class="meta-item">
+                <div class="meta-label">Indent Number</div>
+                <div class="meta-box">${indentNoVal}</div>
+              </div>
+              <div class="meta-item">
+                <div class="meta-label">Equipment Number</div>
+                <div class="meta-box">${equipNoVal}</div>
+              </div>
+            </div>
+          </div>
+
+          <table class="pdf-main-table">
+            <thead>
+              <tr>
+                <th style="width:5%;">SL</th>
+                <th style="width:41%;">Material Description</th>
+                <th style="width:9%;">Unit</th>
+                <th style="width:11%;">Need Qty</th>
+                <th style="width:11%;">P Stock</th>
+                <th style="width:23%;">Remarks</th>
+              </tr>
+            </thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>
+
+          ${footerHtml}
+          <div class="page-num-note">Page ${p + 1} of ${totalPages}</div>
+        </div>
+      `;
     }
 
-    const slots = [
-      { sel: 'selPrepared', img: 'imgPrepared', name: 'namePrepared' },
-      { sel: 'selRecommended', img: 'imgRecommended', name: 'nameRecommended' },
-      { sel: 'selApproved', img: 'imgApproved', name: 'nameApproved' },
-      { sel: 'selReceived', img: 'imgReceived', name: 'nameReceived' }
-    ];
-    slots.forEach(s => {
-      const key = document.getElementById(s.sel).value;
-      const imgBox = document.getElementById(s.img);
-      const nameBox = document.getElementById(s.name);
-      if (key && savedSignatures[key]) {
-        const sigName = savedSignatures[key].name || key;
-        const sigImg = savedSignatures[key].img || savedSignatures[key];
-        imgBox.innerHTML = `<img src="${sigImg}" alt="${sigName}">`;
-        nameBox.innerText = sigName;
-      } else {
-        imgBox.innerHTML = '';
-        nameBox.innerText = '';
-      }
-    });
+    pdfContainer.innerHTML = pagesHtml;
   }
 
   // ==========================================
-  // 7. LANDSCAPE PDF & FIXED-WIDTH EMAIL TABLE
+  // 7. MULTI-PAGE LANDSCAPE PDF & EMAIL TABLE
   // ==========================================
   function getPdfOptions() {
     const indentNo = document.getElementById('formIndentNo').value.trim() || 'Material_Indent';
     return {
-      margin: [5, 5, 5, 5],
+      margin: [4, 4, 4, 4],
       filename: `${indentNo}.pdf`,
       image: { type: 'jpeg', quality: 0.98 },
       html2canvas: { scale: 2, useCORS: true },
-      jsPDF: { unit: 'mm', format: 'a4', orientation: 'landscape' }
+      jsPDF: { unit: 'mm', format: 'a4', orientation: 'landscape' },
+      pagebreak: { mode: ['css', 'legacy'] }
     };
   }
 
@@ -743,24 +925,38 @@
     html2pdf().set(getPdfOptions()).from(document.getElementById('pdf-template')).save();
   }
 
+  function utf8ToBase64(str) {
+    const bytes = new TextEncoder().encode(str);
+    let bin = '';
+    const chunkSize = 0x8000;
+    for (let i = 0; i < bytes.length; i += chunkSize) {
+      bin += String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize));
+    }
+    return btoa(bin);
+  }
+
+  function wrapBase64Lines(b64, lineLen = 76) {
+    return b64.match(new RegExp(`.{1,${lineLen}}`, 'g')).join('\r\n');
+  }
+
   function buildFixedDesktopEmailHTML() {
-    const note = document.getElementById('mailBodyText').value.replace(/\n/g, '<br>');
-    const dept = document.getElementById('deptSelect').value;
-    const date = document.getElementById('formDate').value;
-    const project = document.getElementById('formProject').value;
-    const indentNo = document.getElementById('formIndentNo').value;
-    const equipNo = document.getElementById('formEquipNo').value;
+    const note = escapeHtml(document.getElementById('mailBodyText').value).replace(/\n/g, '<br>');
+    const dept = escapeHtml(document.getElementById('deptSelect').value);
+    const date = escapeHtml(document.getElementById('formDate').value);
+    const project = escapeHtml(document.getElementById('formProject').value);
+    const indentNo = escapeHtml(document.getElementById('formIndentNo').value);
+    const equipNo = escapeHtml(document.getElementById('formEquipNo').value);
 
     let rowsHtml = '';
     document.querySelectorAll('#inputTbody tr').forEach((tr, i) => {
       rowsHtml += `
         <tr>
           <td style="border:1px solid #000; padding:6px; text-align:center; width:60px;">${i + 1}</td>
-          <td style="border:1px solid #000; padding:6px; width:450px;">${tr.querySelector('.in-desc').value}</td>
-          <td style="border:1px solid #000; padding:6px; text-align:center; width:100px;">${tr.querySelector('.in-unit').value}</td>
-          <td style="border:1px solid #000; padding:6px; text-align:center; width:120px;">${tr.querySelector('.in-qty').value}</td>
-          <td style="border:1px solid #000; padding:6px; text-align:center; width:120px;">${tr.querySelector('.in-stock').value}</td>
-          <td style="border:1px solid #000; padding:6px; width:250px;">${tr.querySelector('.in-rem').value}</td>
+          <td style="border:1px solid #000; padding:6px; width:450px;">${escapeHtml(tr.querySelector('.in-desc').value)}</td>
+          <td style="border:1px solid #000; padding:6px; text-align:center; width:100px;">${escapeHtml(tr.querySelector('.in-unit').value)}</td>
+          <td style="border:1px solid #000; padding:6px; text-align:center; width:120px;">${escapeHtml(tr.querySelector('.in-qty').value)}</td>
+          <td style="border:1px solid #000; padding:6px; text-align:center; width:120px;">${escapeHtml(tr.querySelector('.in-stock').value)}</td>
+          <td style="border:1px solid #000; padding:6px; width:250px;">${escapeHtml(tr.querySelector('.in-rem').value)}</td>
         </tr>
       `;
     });
@@ -795,123 +991,85 @@
   }
 
   // ==========================================
-  // 8. SEND MAIL & SAVE TO REALTIME DATABASE
+  // 8. SEND MAIL VIA GMAIL REST API
   // ==========================================
-  async function sendEmailAndSaveDB() {
+  async function sendEmailViaGmail() {
     const statusLog = document.getElementById('statusLog');
-    const sender = document.getElementById('senderEmail').value.trim();
     const to = toEmails.join(', ');
     const cc = ccEmails.join(', ');
-    const subject = document.getElementById('mailSubject').value.trim();
+    const subject = document.getElementById('mailSubject').value.trim() || 'Material Indent Form';
 
     if (toEmails.length === 0) {
       alert("Please add at least one recipient email in 'To'.");
       return;
     }
 
-    statusLog.innerText = "Processing PDF and saving record...";
-
-    const items = [];
-    document.querySelectorAll('#inputTbody tr').forEach((tr, i) => {
-      items.push({
-        sl: i + 1,
-        description: tr.querySelector('.in-desc').value,
-        unit: tr.querySelector('.in-unit').value,
-        needQty: tr.querySelector('.in-qty').value,
-        pStock: tr.querySelector('.in-stock').value,
-        remarks: tr.querySelector('.in-rem').value
-      });
-    });
-
-    const projectVal = document.getElementById('formProject').value.trim() || 'General';
-    const recordData = {
-      timestamp: new Date().toISOString(),
-      sender,
-      to: toEmails,
-      cc: ccEmails,
-      subject,
-      department: document.getElementById('deptSelect').value,
-      date: document.getElementById('formDate').value,
-      project: projectVal,
-      indentNumber: document.getElementById('formIndentNo').value,
-      equipmentNumber: document.getElementById('formEquipNo').value,
-      signatures: {
-        preparedBy: document.getElementById('selPrepared').value,
-        recommendedBy: document.getElementById('selRecommended').value,
-        approvedBy: document.getElementById('selApproved').value,
-        receivedBy: document.getElementById('selReceived').value
-      },
-      items
-    };
-
-    if (db) {
-      const safeProjKey = projectVal.replace(/[.#$\[\]\/]/g, '_');
-      await db.ref('sent_indents_by_project/' + safeProjKey).push(recordData);
-    }
-
-    const element = document.getElementById('pdf-template');
-    const opt = getPdfOptions();
-    const pdfBase64DataUri = await html2pdf().set(opt).from(element).outputPdf('datauristring');
-    const pdfBase64 = pdfBase64DataUri.split(',')[1];
-
-    if (!googleAccessToken) {
-      statusLog.innerText = "Record saved to database. Click 'Connect Google Account' at top-right to send via Gmail.";
-      return;
-    }
-
-    const emailHtmlBody = buildFixedDesktopEmailHTML();
-    const boundary = "boundary_max_indent_2026";
-    const utf8Subject = `=?utf-8?B?${btoa(unescape(encodeURIComponent(subject)))}?=`;
-
-    let mimeParts = [
-      `From: ${sender}`,
-      `To: ${to}`,
-      cc ? `Cc: ${cc}` : '',
-      `Subject: ${utf8Subject}`,
-      `MIME-Version: 1.0`,
-      `Content-Type: multipart/mixed; boundary="${boundary}"`,
-      ``,
-      `--${boundary}`,
-      `Content-Type: text/html; charset="UTF-8"`,
-      `Content-Transfer-Encoding: base64`,
-      ``,
-      btoa(unescape(encodeURIComponent(emailHtmlBody))),
-      ``,
-      `--${boundary}`,
-      `Content-Type: application/pdf; name="${opt.filename}"`,
-      `Content-Description: ${opt.filename}`,
-      `Content-Disposition: attachment; filename="${opt.filename}"; size=${pdfBase64.length}`,
-      `Content-Transfer-Encoding: base64`,
-      ``,
-      pdfBase64,
-      ``,
-      `--${boundary}--`
-    ].filter(line => line !== null);
-
-    const rawMime = mimeParts.join("\r\n");
-    const encodedEmail = btoa(unescape(encodeURIComponent(rawMime)))
-      .replace(/\+/g, '-')
-      .replace(/\//g, '_')
-      .replace(/=+$/, '');
+    statusLog.innerText = "Verifying signed-in Google account...";
+    const token = await ensureActiveToken();
+    if (!token || !signedInEmail) return;
 
     try {
+      statusLog.innerText = "Generating Landscape PDF...";
+      const element = document.getElementById('pdf-template');
+      const opt = getPdfOptions();
+      const pdfBase64DataUri = await html2pdf().set(opt).from(element).outputPdf('datauristring');
+      const rawPdfBase64 = pdfBase64DataUri.split(',')[1];
+      const wrappedPdfBase64 = wrapBase64Lines(rawPdfBase64);
+
+      statusLog.innerText = `Sending mail from ${signedInEmail}...`;
+      const emailHtmlBody = buildFixedDesktopEmailHTML();
+      const wrappedHtmlBase64 = wrapBase64Lines(utf8ToBase64(emailHtmlBody));
+      const boundary = "boundary_max_indent_2026";
+      const utf8Subject = `=?utf-8?B?${utf8ToBase64(subject)}?=`;
+
+      const mimeParts = [
+        `From: ${signedInEmail}`,
+        `To: ${to}`,
+        cc ? `Cc: ${cc}` : null,
+        `Subject: ${utf8Subject}`,
+        `MIME-Version: 1.0`,
+        `Content-Type: multipart/mixed; boundary="${boundary}"`,
+        ``,
+        `--${boundary}`,
+        `Content-Type: text/html; charset="UTF-8"`,
+        `Content-Transfer-Encoding: base64`,
+        ``,
+        wrappedHtmlBase64,
+        ``,
+        `--${boundary}`,
+        `Content-Type: application/pdf; name="${opt.filename}"`,
+        `Content-Description: ${opt.filename}`,
+        `Content-Disposition: attachment; filename="${opt.filename}"`,
+        `Content-Transfer-Encoding: base64`,
+        ``,
+        wrappedPdfBase64,
+        ``,
+        `--${boundary}--`
+      ].filter(line => line !== null);
+
+      const rawMime = mimeParts.join("\r\n");
+      const encodedEmail = utf8ToBase64(rawMime)
+        .replace(/\+/g, '-')
+        .replace(/\//g, '_')
+        .replace(/=+$/, '');
+
       const res = await fetch('https://gmail.googleapis.com/gmail/v1/users/me/messages/send', {
         method: 'POST',
         headers: {
-          'Authorization': `Bearer ${googleAccessToken}`,
+          'Authorization': `Bearer ${token}`,
           'Content-Type': 'application/json'
         },
         body: JSON.stringify({ raw: encodedEmail })
       });
 
       if (res.ok) {
-        statusLog.innerText = "Email sent successfully with Landscape PDF attachment and saved under project.";
+        statusLog.innerText = `Mail sent successfully from ${signedInEmail} with Landscape PDF attachment.`;
       } else {
         const err = await res.json();
         statusLog.innerText = "Mail send error: " + (err.error?.message || "Unknown error");
       }
     } catch (e) {
-      statusLog.innerText = "Network error: " + e.message;
+      statusLog.innerText = "Send failed: " + e.message;
     }
   }
 </script>
