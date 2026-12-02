@@ -92,16 +92,16 @@
   /* EXACT PDF TEMPLATE STYLING (A4 LANDSCAPE MULTI-PAGE) */
   .pdf-wrapper { overflow-x: auto; padding: 12px; background: #475569; border-radius: 6px; margin-top: 10px; }
   #pdf-template {
-    width: 280mm;
-    background: transparent;
+    width: 1050px;
+    background: #ffffff;
     margin: auto;
     color: #000;
   }
   .pdf-page {
-    width: 280mm;
-    min-height: 190mm;
+    width: 1050px;
+    min-height: 720px;
     background: #ffffff;
-    padding: 10mm 12mm;
+    padding: 24px 32px;
     margin: 0 auto 14px;
     color: #000;
     position: relative;
@@ -130,7 +130,7 @@
   }
   .pdf-main-table th { font-weight: bold; text-align: center; background: #f9f9f9; border-bottom: 1.5px solid #000; }
 
-  .pdf-footer-sigs { display: flex; justify-content: space-between; margin-top: 32px; padding: 0 15px; }
+  .pdf-footer-sigs { display: flex; justify-content: space-between; margin-top: 28px; padding: 0 15px; }
   .sig-slot { width: 180px; text-align: center; position: relative; }
   .sig-img-container { height: 42px; display: flex; align-items: flex-end; justify-content: center; margin-bottom: 2px; }
   .sig-img-container img { max-height: 42px; max-width: 150px; object-fit: contain; }
@@ -149,7 +149,7 @@
 <div id="login-gate">
   <div class="login-card">
     <h2>MAX Material Indent</h2>
-    <p>অ্যাপ ব্যবহার ও মেইল পাঠাতে আপনার Google অ্যাকাউন্ট দিয়ে Sign in করুন। যে অ্যাকাউন্ট দিয়ে লগইন করবেন, সেটিই Sender Mail হিসেবে নিশ্চিত হবে।</p>
+    <p>অ্যাপ ব্যবহার ও মেইল পাঠাতে আপনার Google অ্যাকাউন্ট দিয়ে Sign in করুন। পপআপে অবশ্যই <b>Send email on your behalf</b> চেকবক্সে টিক দেবেন।</p>
     <button type="button" class="google-btn" onclick="signInWithGoogle()">Sign in with Google Account</button>
     <div id="login-error"></div>
   </div>
@@ -309,7 +309,7 @@
 
   <!-- 4. LANDSCAPE PDF PREVIEW (12 ROWS PER PAGE) -->
   <label>PDF Preview (A4 Landscape — 12 Rows per Page):</label>
-  <div class="pdf-wrapper">
+  <div class="pdf-wrapper" id="pdfWrapperBox">
     <div id="pdf-template"></div>
   </div>
 </div>
@@ -395,6 +395,7 @@
       statusSpan.innerText = "Signed in: " + email;
       gate.style.display = "none";
       app.style.display = "block";
+      updatePreview();
     } else {
       signedInEmail = "";
       senderInput.value = "";
@@ -428,6 +429,18 @@
         }
 
         if (response.access_token) {
+          const grantedScopes = response.scope || '';
+          if (!grantedScopes.includes('gmail.send')) {
+            googleAccessToken = null;
+            document.getElementById('login-error').innerText =
+              "মেইল পাঠানোর অনুমতি দেওয়া হয়নি! আবার Sign in চেপে 'Send email on your behalf' চেকবক্সে টিক দিন।";
+            if (pendingTokenResolve) {
+              pendingTokenResolve(null);
+              pendingTokenResolve = null;
+            }
+            return;
+          }
+
           googleAccessToken = response.access_token;
           tokenExpiryTime = Date.now() + ((Number(response.expires_in) || 3599) - 60) * 1000;
 
@@ -492,7 +505,7 @@
 
   async function signInWithGoogle() {
     document.getElementById('login-error').innerText = "";
-    await requestGoogleToken('select_account');
+    await requestGoogleToken('consent');
   }
 
   async function switchGoogleAccount() {
@@ -768,7 +781,7 @@
     if (key && savedSignatures[key]) {
       personName = savedSignatures[key].name || key;
       const sigImg = savedSignatures[key].img || savedSignatures[key];
-      imgHtml = `<img src="${sigImg}" alt="${escapeHtml(personName)}">`;
+      imgHtml = `<img src="${sigImg}" alt="${escapeHtml(personName)}" crossorigin="anonymous">`;
     }
     return `
       <div class="sig-slot">
@@ -909,20 +922,65 @@
   // ==========================================
   // 7. MULTI-PAGE LANDSCAPE PDF & EMAIL TABLE
   // ==========================================
-  function getPdfOptions() {
+  function getPdfFilename() {
     const indentNo = document.getElementById('formIndentNo').value.trim() || 'Material_Indent';
+    return `${indentNo.replace(/[\\/:*?"<>|]/g, '_')}.pdf`;
+  }
+
+  function getPdfOptions() {
     return {
-      margin: [4, 4, 4, 4],
-      filename: `${indentNo}.pdf`,
-      image: { type: 'jpeg', quality: 0.98 },
-      html2canvas: { scale: 2, useCORS: true },
+      margin: [5, 5, 5, 5],
+      filename: getPdfFilename(),
+      image: { type: 'jpeg', quality: 0.96 },
+      html2canvas: {
+        scale: 2,
+        useCORS: true,
+        allowTaint: true,
+        backgroundColor: '#ffffff',
+        windowWidth: 1120,
+        scrollX: 0,
+        scrollY: 0
+      },
       jsPDF: { unit: 'mm', format: 'a4', orientation: 'landscape' },
       pagebreak: { mode: ['css', 'legacy'] }
     };
   }
 
-  function downloadPDFOnly() {
-    html2pdf().set(getPdfOptions()).from(document.getElementById('pdf-template')).save();
+  async function waitForPdfImagesReady(container) {
+    const imgs = Array.from(container.querySelectorAll('img'));
+    await Promise.all(imgs.map((img) => {
+      if (img.complete) return Promise.resolve();
+      return new Promise((resolve) => {
+        img.onload = resolve;
+        img.onerror = resolve;
+      });
+    }));
+    await new Promise((resolve) => setTimeout(resolve, 200));
+  }
+
+  async function generatePdfDataUri() {
+    updatePreview();
+    const wrapper = document.getElementById('pdfWrapperBox');
+    const element = document.getElementById('pdf-template');
+    const prevScrollLeft = wrapper.scrollLeft;
+    wrapper.scrollLeft = 0;
+
+    await waitForPdfImagesReady(element);
+    const dataUri = await html2pdf().set(getPdfOptions()).from(element).outputPdf('datauristring');
+    wrapper.scrollLeft = prevScrollLeft;
+    return dataUri;
+  }
+
+  async function downloadPDFOnly() {
+    updatePreview();
+    const wrapper = document.getElementById('pdfWrapperBox');
+    const element = document.getElementById('pdf-template');
+    const prevScrollLeft = wrapper.scrollLeft;
+    wrapper.scrollLeft = 0;
+
+    await waitForPdfImagesReady(element);
+    await html2pdf().set(getPdfOptions()).from(element).save();
+    wrapper.scrollLeft = prevScrollLeft;
   }
 
   function utf8ToBase64(str) {
@@ -936,56 +994,61 @@
   }
 
   function wrapBase64Lines(b64, lineLen = 76) {
-    return b64.match(new RegExp(`.{1,${lineLen}}`, 'g')).join('\r\n');
+    const clean = (b64 || '').replace(/\s+/g, '');
+    return clean.match(new RegExp(`.{1,${lineLen}}`, 'g')).join('\r\n');
   }
 
   function buildFixedDesktopEmailHTML() {
     const note = escapeHtml(document.getElementById('mailBodyText').value).replace(/\n/g, '<br>');
-    const dept = escapeHtml(document.getElementById('deptSelect').value);
-    const date = escapeHtml(document.getElementById('formDate').value);
-    const project = escapeHtml(document.getElementById('formProject').value);
-    const indentNo = escapeHtml(document.getElementById('formIndentNo').value);
-    const equipNo = escapeHtml(document.getElementById('formEquipNo').value);
 
     let rowsHtml = '';
-    document.querySelectorAll('#inputTbody tr').forEach((tr, i) => {
-      rowsHtml += `
-        <tr>
-          <td style="border:1px solid #000; padding:6px; text-align:center; width:60px;">${i + 1}</td>
-          <td style="border:1px solid #000; padding:6px; width:450px;">${escapeHtml(tr.querySelector('.in-desc').value)}</td>
-          <td style="border:1px solid #000; padding:6px; text-align:center; width:100px;">${escapeHtml(tr.querySelector('.in-unit').value)}</td>
-          <td style="border:1px solid #000; padding:6px; text-align:center; width:120px;">${escapeHtml(tr.querySelector('.in-qty').value)}</td>
-          <td style="border:1px solid #000; padding:6px; text-align:center; width:120px;">${escapeHtml(tr.querySelector('.in-stock').value)}</td>
-          <td style="border:1px solid #000; padding:6px; width:250px;">${escapeHtml(tr.querySelector('.in-rem').value)}</td>
-        </tr>
-      `;
+    let itemCount = 0;
+    document.querySelectorAll('#inputTbody tr').forEach((tr) => {
+      const desc = tr.querySelector('.in-desc').value.trim();
+      const unit = tr.querySelector('.in-unit').value.trim();
+      const qty = tr.querySelector('.in-qty').value.trim();
+      const stock = tr.querySelector('.in-stock').value.trim();
+      const rem = tr.querySelector('.in-rem').value.trim();
+
+      if (desc || unit || qty || stock || rem) {
+        itemCount++;
+        rowsHtml += `
+          <tr>
+            <td style="border:1px solid #000; padding:6px; text-align:center; width:30px;">${itemCount}</td>
+            <td style="border:1px solid #000; padding:6px; width:450px;">${escapeHtml(desc)}</td>
+            <td style="border:1px solid #000; padding:6px; text-align:center; width:50px;">${escapeHtml(unit)}</td>
+            <td style="border:1px solid #000; padding:6px; text-align:center; width:60px;">${escapeHtml(qty)}</td>
+            <td style="border:1px solid #000; padding:6px; text-align:center; width:60px;">${escapeHtml(stock)}</td>
+            <td style="border:1px solid #000; padding:6px; width:250px;">${escapeHtml(rem)}</td>
+          </tr>
+        `;
+      }
     });
+
+    const tableHtml = itemCount > 0 ? `
+      <div style="width:900px; min-width:900px; overflow-x:visible;">
+        <table style="width:900px; min-width:900px; table-layout:fixed; border-collapse:collapse; border:2px solid #000; font-size:13px;">
+          <thead>
+            <tr style="background:#e2e8f0;">
+              <th style="border:1px solid #000; padding:6px; width:30px; text-align:center;">SL</th>
+              <th style="border:1px solid #000; padding:6px; width:450px; text-align:left;">Material Description</th>
+              <th style="border:1px solid #000; padding:6px; width:50px; text-align:center;">Unit</th>
+              <th style="border:1px solid #000; padding:6px; width:60px; text-align:center;">Need Qty</th>
+              <th style="border:1px solid #000; padding:6px; width:60px; text-align:center;">P Stock</th>
+              <th style="border:1px solid #000; padding:6px; width:250px; text-align:left;">Remarks</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rowsHtml}
+          </tbody>
+        </table>
+      </div>
+    ` : '';
 
     return `
       <div style="font-family: Arial, sans-serif; color:#000;">
         <p style="font-size:14px;">${note}</p>
-        <div style="width:1100px; min-width:1100px; overflow-x:visible;">
-          <table style="width:1100px; min-width:1100px; table-layout:fixed; border-collapse:collapse; border:2px solid #000; font-size:13px;">
-            <tr>
-              <th colspan="6" style="border:1px solid #000; padding:10px; font-size:18px; background:#f1f5f9;">
-                MAX - Material Indent Form / Site Material Request Form (${dept})
-              </th>
-            </tr>
-            <tr>
-              <td colspan="3" style="border:1px solid #000; padding:6px;"><strong>Date:</strong> ${date} &nbsp;|&nbsp; <strong>Project:</strong> ${project}</td>
-              <td colspan="3" style="border:1px solid #000; padding:6px;"><strong>Indent No:</strong> ${indentNo} &nbsp;|&nbsp; <strong>Equipment No:</strong> ${equipNo}</td>
-            </tr>
-            <tr style="background:#e2e8f0;">
-              <th style="border:1px solid #000; padding:8px; width:60px;">SL</th>
-              <th style="border:1px solid #000; padding:8px; width:450px;">Material Description</th>
-              <th style="border:1px solid #000; padding:8px; width:100px;">Unit</th>
-              <th style="border:1px solid #000; padding:8px; width:120px;">Need Qty</th>
-              <th style="border:1px solid #000; padding:8px; width:120px;">P Stock</th>
-              <th style="border:1px solid #000; padding:8px; width:250px;">Remarks</th>
-            </tr>
-            ${rowsHtml}
-          </table>
-        </div>
+        ${tableHtml}
       </div>
     `;
   }
@@ -998,6 +1061,7 @@
     const to = toEmails.join(', ');
     const cc = ccEmails.join(', ');
     const subject = document.getElementById('mailSubject').value.trim() || 'Material Indent Form';
+    const filename = getPdfFilename();
 
     if (toEmails.length === 0) {
       alert("Please add at least one recipient email in 'To'.");
@@ -1010,11 +1074,15 @@
 
     try {
       statusLog.innerText = "Generating Landscape PDF...";
-      const element = document.getElementById('pdf-template');
-      const opt = getPdfOptions();
-      const pdfBase64DataUri = await html2pdf().set(opt).from(element).outputPdf('datauristring');
-      const rawPdfBase64 = pdfBase64DataUri.split(',')[1];
-      const wrappedPdfBase64 = wrapBase64Lines(rawPdfBase64);
+      const pdfBase64DataUri = await generatePdfDataUri();
+      const base64Part = (pdfBase64DataUri || '').split(',')[1] || '';
+
+      if (!base64Part || base64Part.length < 100) {
+        statusLog.innerText = "PDF generate করতে সমস্যা হয়েছে (ফাঁকা PDF তৈরি হয়েছে)। পেজ রিফ্রেশ করে আবার চেষ্টা করুন।";
+        return;
+      }
+
+      const wrappedPdfBase64 = wrapBase64Lines(base64Part);
 
       statusLog.innerText = `Sending mail from ${signedInEmail}...`;
       const emailHtmlBody = buildFixedDesktopEmailHTML();
@@ -1037,9 +1105,9 @@
         wrappedHtmlBase64,
         ``,
         `--${boundary}`,
-        `Content-Type: application/pdf; name="${opt.filename}"`,
-        `Content-Description: ${opt.filename}`,
-        `Content-Disposition: attachment; filename="${opt.filename}"`,
+        `Content-Type: application/pdf; name="${filename}"`,
+        `Content-Description: ${filename}`,
+        `Content-Disposition: attachment; filename="${filename}"`,
         `Content-Transfer-Encoding: base64`,
         ``,
         wrappedPdfBase64,
