@@ -856,15 +856,15 @@
         rowsHtml += `<tr><td></td><td></td><td></td><td></td><td></td><td></td></tr>`;
       }
 
-      const isLastPage = (p === totalPages - 1);
-      const footerHtml = isLastPage ? `
+      // প্রতিটি পেজের নিচে সিগনেচার ফুটার থাকবে
+      const footerHtml = `
         <div class="pdf-footer-sigs">
           ${getSigSlotHtml('selPrepared', 'Prepared by')}
           ${getSigSlotHtml('selRecommended', 'Recommended by')}
           ${getSigSlotHtml('selApproved', 'Approved by')}
           ${getSigSlotHtml('selReceived', 'Received by')}
         </div>
-      ` : '';
+      `;
 
       pagesHtml += `
         <div class="pdf-page ${p > 0 ? 'page-break' : ''}">
@@ -934,7 +934,7 @@
   }
 
   // ==========================================
-  // 7. MULTI-PAGE LANDSCAPE PDF & COMPACT EMAIL TABLE
+  // 7. MULTI-PAGE LANDSCAPE PDF & 80% EMAIL TABLE
   // ==========================================
   function getPdfFilename() {
     const indentNo = document.getElementById('formIndentNo').value.trim() || 'Material_Indent';
@@ -1031,36 +1031,34 @@
         itemCount++;
         rowsHtml += `
           <tr>
-            <td style="border:1px solid #000; padding:4px 5px; text-align:center; width:32px; word-wrap:break-word;">${itemCount}</td>
-            <td style="border:1px solid #000; padding:4px 6px; width:258px; word-wrap:break-word;">${escapeHtml(desc)}</td>
-            <td style="border:1px solid #000; padding:4px 5px; text-align:center; width:45px; word-wrap:break-word;">${escapeHtml(unit)}</td>
-            <td style="border:1px solid #000; padding:4px 5px; text-align:center; width:55px; word-wrap:break-word;">${escapeHtml(qty)}</td>
-            <td style="border:1px solid #000; padding:4px 5px; text-align:center; width:55px; word-wrap:break-word;">${escapeHtml(stock)}</td>
-            <td style="border:1px solid #000; padding:4px 6px; width:195px; word-wrap:break-word;">${escapeHtml(rem)}</td>
+            <td style="border:1px solid #000; padding:4px 3px; text-align:center; width:5%; word-wrap:break-word; overflow-wrap:break-word;">${itemCount}</td>
+            <td style="border:1px solid #000; padding:4px 5px; width:40%; word-wrap:break-word; overflow-wrap:break-word;">${escapeHtml(desc)}</td>
+            <td style="border:1px solid #000; padding:4px 3px; text-align:center; width:7%; word-wrap:break-word; overflow-wrap:break-word;">${escapeHtml(unit)}</td>
+            <td style="border:1px solid #000; padding:4px 3px; text-align:center; width:9%; word-wrap:break-word; overflow-wrap:break-word;">${escapeHtml(qty)}</td>
+            <td style="border:1px solid #000; padding:4px 3px; text-align:center; width:9%; word-wrap:break-word; overflow-wrap:break-word;">${escapeHtml(stock)}</td>
+            <td style="border:1px solid #000; padding:4px 5px; width:30%; word-wrap:break-word; overflow-wrap:break-word;">${escapeHtml(rem)}</td>
           </tr>
         `;
       }
     });
 
-    // ডেস্কটপ মেইল বডির ভেতরে কোনো নিচের স্ক্রল ছাড়াই ফিট হওয়ার জন্য 640px প্রস্থ, আর মোবাইলে overflow-x:auto
+    // ডেস্কটপে ৮০% প্রস্থে পরিচ্ছন্নভাবে দেখাবে এবং কোথাও কোনো স্ক্রল থাকবে না
     const tableHtml = itemCount > 0 ? `
-      <div style="width:100%; max-width:640px; overflow-x:auto;">
-        <table style="width:640px; table-layout:fixed; border-collapse:collapse; border:1.5px solid #000; font-size:12px;">
-          <thead>
-            <tr style="background:#e2e8f0;">
-              <th style="border:1px solid #000; padding:5px 4px; width:32px; text-align:center;">SL</th>
-              <th style="border:1px solid #000; padding:5px 6px; width:258px; text-align:left;">Material Description</th>
-              <th style="border:1px solid #000; padding:5px 4px; width:45px; text-align:center;">Unit</th>
-              <th style="border:1px solid #000; padding:5px 4px; width:55px; text-align:center;">Need Qty</th>
-              <th style="border:1px solid #000; padding:5px 4px; width:55px; text-align:center;">P Stock</th>
-              <th style="border:1px solid #000; padding:5px 6px; width:195px; text-align:left;">Remarks</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${rowsHtml}
-          </tbody>
-        </table>
-      </div>
+      <table style="width:80%; max-width:640px; table-layout:fixed; border-collapse:collapse; border:1.5px solid #000; font-size:12px;">
+        <thead>
+          <tr style="background:#e2e8f0;">
+            <th style="border:1px solid #000; padding:5px 3px; width:5%; text-align:center;">SL</th>
+            <th style="border:1px solid #000; padding:5px 5px; width:40%; text-align:left;">Material Description</th>
+            <th style="border:1px solid #000; padding:5px 3px; width:7%; text-align:center;">Unit</th>
+            <th style="border:1px solid #000; padding:5px 3px; width:9%; text-align:center;">Need Qty</th>
+            <th style="border:1px solid #000; padding:5px 3px; width:9%; text-align:center;">P Stock</th>
+            <th style="border:1px solid #000; padding:5px 5px; width:30%; text-align:left;">Remarks</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rowsHtml}
+        </tbody>
+      </table>
     ` : '';
 
     return `
