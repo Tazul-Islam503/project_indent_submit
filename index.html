@@ -89,20 +89,20 @@
   .entry-table th, .entry-table td { border: 1px solid #94a3b8; padding: 6px; text-align: left; }
   .entry-table th { background: #e2e8f0; font-size: 12px; }
 
-  /* EXACT PDF TEMPLATE STYLING (A4 LANDSCAPE MULTI-PAGE) */
+  /* EXACT PDF TEMPLATE STYLING (A4 LANDSCAPE MULTI-PAGE - NO LEFT CLIPPING) */
   .pdf-wrapper { overflow-x: auto; padding: 12px; background: #475569; border-radius: 6px; margin-top: 10px; }
   #pdf-template {
-    width: 1050px;
+    width: 980px;
     background: #ffffff;
-    margin: auto;
+    margin: 0;
     color: #000;
   }
   .pdf-page {
-    width: 1050px;
-    min-height: 720px;
+    width: 980px;
+    min-height: 675px;
     background: #ffffff;
-    padding: 24px 32px;
-    margin: 0 auto 14px;
+    padding: 20px 26px;
+    margin: 0 0 14px 0;
     color: #000;
     position: relative;
     box-shadow: 0 4px 12px rgba(0,0,0,0.2);
@@ -114,25 +114,25 @@
   .pdf-header-table { width: 100%; border-collapse: collapse; border: 1.5px solid #000; }
   .pdf-header-table td { border: 1.5px solid #000; padding: 4px 10px; vertical-align: middle; }
   .pdf-logo-cell { width: 22%; padding: 4px !important; text-align: center; background: #000; }
-  .pdf-title { width: 78%; font-size: 19px; font-weight: bold; text-align: center; letter-spacing: 0.3px; }
+  .pdf-title { width: 78%; font-size: 18px; font-weight: bold; text-align: center; letter-spacing: 0.3px; }
   .dept-row td { font-weight: bold; font-size: 14px; text-align: center; width: 50%; padding: 4px; }
 
   .meta-grid { display: flex; justify-content: space-between; margin: 12px 0; font-size: 13px; font-weight: bold; }
-  .meta-col { width: 46%; }
+  .meta-col { width: 47%; }
   .meta-item { display: flex; align-items: center; margin-bottom: 8px; }
-  .meta-label { width: 140px; }
+  .meta-label { width: 135px; }
   .meta-box { border: 1.5px solid #000; height: 26px; flex: 1; padding: 3px 8px; font-weight: normal; font-size: 13px; display: flex; align-items: center; }
 
-  .pdf-main-table { width: 100%; border-collapse: collapse; border: 1.5px solid #000; margin-top: 8px; }
+  .pdf-main-table { width: 100%; table-layout: fixed; border-collapse: collapse; border: 1.5px solid #000; margin-top: 8px; }
   .pdf-main-table th, .pdf-main-table td {
-    border: 1px solid #000; padding: 5px 6px; font-size: 12px; height: 24px;
+    border: 1px solid #000; padding: 4px 6px; font-size: 12px; height: 24px; word-wrap: break-word; overflow-wrap: break-word;
   }
   .pdf-main-table th { font-weight: bold; text-align: center; background: #f9f9f9; border-bottom: 1.5px solid #000; }
 
-  .pdf-footer-sigs { display: flex; justify-content: space-between; margin-top: 28px; padding: 0 15px; }
-  .sig-slot { width: 180px; text-align: center; position: relative; }
+  .pdf-footer-sigs { display: flex; justify-content: space-between; margin-top: 26px; padding: 0 12px; }
+  .sig-slot { width: 175px; text-align: center; position: relative; }
   .sig-img-container { height: 42px; display: flex; align-items: flex-end; justify-content: center; margin-bottom: 2px; }
-  .sig-img-container img { max-height: 42px; max-width: 150px; object-fit: contain; }
+  .sig-img-container img { max-height: 42px; max-width: 145px; object-fit: contain; }
   .sig-line { border-top: 1.5px solid #000; padding-top: 4px; font-size: 12px; font-weight: bold; }
   .sig-person-name { font-size: 11px; color: #333; margin-top: 2px; }
   .page-num-note { text-align: right; font-size: 10px; color: #475569; margin-top: 6px; }
@@ -321,22 +321,18 @@
   const ENABLE_FIREBASE_SYNC = false; // পরে Firebase sync চালু করতে true করুন
   const ROWS_PER_PAGE = 12;
 
-  // Top-Left MAX Logo (Data URI SVG matching Max.jpg for guaranteed offline & PDF rendering)
+  // Top-Left MAX Logo (Data URI SVG matching Max.jpg)
   const MAX_LOGO_DATA_URI = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(`
     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 95" width="300" height="95">
       <rect width="300" height="95" fill="#000000"/>
-      <!-- Bottom 3 horizontal lines -->
       <line x1="0" y1="68" x2="300" y2="68" stroke="#9ea074" stroke-width="2.2"/>
       <line x1="0" y1="76" x2="300" y2="76" stroke="#858760" stroke-width="2.2"/>
       <line x1="0" y1="84" x2="300" y2="84" stroke="#6c6e4c" stroke-width="2.2"/>
-      <!-- Fading chevrons on the right of X -->
       <polygon points="196,24 205,24 191,41 205,58 196,58 182,41" fill="#b7bd1e"/>
       <polygon points="210,24 219,24 205,41 219,58 210,58 196,41" fill="#7c8018"/>
       <polygon points="224,24 233,24 219,41 233,58 224,58 210,41" fill="#4b4e12"/>
       <polygon points="238,24 247,24 233,41 247,58 238,58 224,41" fill="#2a2c0c"/>
-      <!-- Bold italic yellow MAX -->
       <text x="26" y="58" fill="#f7f419" font-family="Arial Black, Impact, sans-serif" font-weight="900" font-style="italic" font-size="48" letter-spacing="-1">MAX</text>
-      <!-- Extended slash stroke on X -->
       <polygon points="154,67 163,67 195,24 186,24" fill="#f7f419"/>
     </svg>
   `);
@@ -875,7 +871,7 @@
           <table class="pdf-header-table">
             <tr>
               <td class="pdf-logo-cell">
-                <img src="${MAX_LOGO_DATA_URI}" alt="MAX Logo" style="width:185px; height:auto; display:block; margin:auto;">
+                <img src="${MAX_LOGO_DATA_URI}" alt="MAX Logo" style="width:175px; height:auto; display:block; margin:auto;">
               </td>
               <td class="pdf-title">Material Indent Form / Site Material Request Form</td>
             </tr>
@@ -938,7 +934,7 @@
   }
 
   // ==========================================
-  // 7. MULTI-PAGE LANDSCAPE PDF & EMAIL TABLE
+  // 7. MULTI-PAGE LANDSCAPE PDF & COMPACT EMAIL TABLE
   // ==========================================
   function getPdfFilename() {
     const indentNo = document.getElementById('formIndentNo').value.trim() || 'Material_Indent';
@@ -955,7 +951,10 @@
         useCORS: true,
         allowTaint: true,
         backgroundColor: '#ffffff',
-        windowWidth: 1120,
+        width: 980,
+        windowWidth: 980,
+        x: 0,
+        y: 0,
         scrollX: 0,
         scrollY: 0
       },
@@ -1016,7 +1015,7 @@
     return clean.match(new RegExp(`.{1,${lineLen}}`, 'g')).join('\r\n');
   }
 
-  function buildFixedDesktopEmailHTML() {
+  function buildCompactEmailHTML() {
     const note = escapeHtml(document.getElementById('mailBodyText').value).replace(/\n/g, '<br>');
 
     let rowsHtml = '';
@@ -1032,28 +1031,29 @@
         itemCount++;
         rowsHtml += `
           <tr>
-            <td style="border:1px solid #000; padding:6px; text-align:center; width:30px;">${itemCount}</td>
-            <td style="border:1px solid #000; padding:6px; width:450px;">${escapeHtml(desc)}</td>
-            <td style="border:1px solid #000; padding:6px; text-align:center; width:50px;">${escapeHtml(unit)}</td>
-            <td style="border:1px solid #000; padding:6px; text-align:center; width:60px;">${escapeHtml(qty)}</td>
-            <td style="border:1px solid #000; padding:6px; text-align:center; width:60px;">${escapeHtml(stock)}</td>
-            <td style="border:1px solid #000; padding:6px; width:250px;">${escapeHtml(rem)}</td>
+            <td style="border:1px solid #000; padding:4px 5px; text-align:center; width:32px; word-wrap:break-word;">${itemCount}</td>
+            <td style="border:1px solid #000; padding:4px 6px; width:258px; word-wrap:break-word;">${escapeHtml(desc)}</td>
+            <td style="border:1px solid #000; padding:4px 5px; text-align:center; width:45px; word-wrap:break-word;">${escapeHtml(unit)}</td>
+            <td style="border:1px solid #000; padding:4px 5px; text-align:center; width:55px; word-wrap:break-word;">${escapeHtml(qty)}</td>
+            <td style="border:1px solid #000; padding:4px 5px; text-align:center; width:55px; word-wrap:break-word;">${escapeHtml(stock)}</td>
+            <td style="border:1px solid #000; padding:4px 6px; width:195px; word-wrap:break-word;">${escapeHtml(rem)}</td>
           </tr>
         `;
       }
     });
 
+    // ডেস্কটপ মেইল বডির ভেতরে কোনো নিচের স্ক্রল ছাড়াই ফিট হওয়ার জন্য 640px প্রস্থ, আর মোবাইলে overflow-x:auto
     const tableHtml = itemCount > 0 ? `
-      <div style="width:900px; min-width:900px; overflow-x:visible;">
-        <table style="width:900px; min-width:900px; table-layout:fixed; border-collapse:collapse; border:2px solid #000; font-size:13px;">
+      <div style="width:100%; max-width:640px; overflow-x:auto;">
+        <table style="width:640px; table-layout:fixed; border-collapse:collapse; border:1.5px solid #000; font-size:12px;">
           <thead>
             <tr style="background:#e2e8f0;">
-              <th style="border:1px solid #000; padding:6px; width:30px; text-align:center;">SL</th>
-              <th style="border:1px solid #000; padding:6px; width:450px; text-align:left;">Material Description</th>
-              <th style="border:1px solid #000; padding:6px; width:50px; text-align:center;">Unit</th>
-              <th style="border:1px solid #000; padding:6px; width:60px; text-align:center;">Need Qty</th>
-              <th style="border:1px solid #000; padding:6px; width:60px; text-align:center;">P Stock</th>
-              <th style="border:1px solid #000; padding:6px; width:250px; text-align:left;">Remarks</th>
+              <th style="border:1px solid #000; padding:5px 4px; width:32px; text-align:center;">SL</th>
+              <th style="border:1px solid #000; padding:5px 6px; width:258px; text-align:left;">Material Description</th>
+              <th style="border:1px solid #000; padding:5px 4px; width:45px; text-align:center;">Unit</th>
+              <th style="border:1px solid #000; padding:5px 4px; width:55px; text-align:center;">Need Qty</th>
+              <th style="border:1px solid #000; padding:5px 4px; width:55px; text-align:center;">P Stock</th>
+              <th style="border:1px solid #000; padding:5px 6px; width:195px; text-align:left;">Remarks</th>
             </tr>
           </thead>
           <tbody>
@@ -1065,7 +1065,7 @@
 
     return `
       <div style="font-family: Arial, sans-serif; color:#000;">
-        <p style="font-size:14px;">${note}</p>
+        <p style="font-size:14px; margin:0 0 10px 0;">${note}</p>
         ${tableHtml}
       </div>
     `;
@@ -1103,7 +1103,7 @@
       const wrappedPdfBase64 = wrapBase64Lines(base64Part);
 
       statusLog.innerText = `Sending mail from ${signedInEmail}...`;
-      const emailHtmlBody = buildFixedDesktopEmailHTML();
+      const emailHtmlBody = buildCompactEmailHTML();
       const wrappedHtmlBase64 = wrapBase64Lines(utf8ToBase64(emailHtmlBody));
       const boundary = "boundary_max_indent_2026";
       const utf8Subject = `=?utf-8?B?${utf8ToBase64(subject)}?=`;
